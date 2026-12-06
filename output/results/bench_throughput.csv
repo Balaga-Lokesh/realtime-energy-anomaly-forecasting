@@ -1,0 +1,17 @@
+topic,pipeline,cores,rows,batches,wall_secs,processing_secs,rows_per_sec,blocks
+energy-bench-b1,ingest,8,64463,1,11.2,10.96,5881,1
+energy-bench-b1,features,8,64463,1,10.67,10.29,6264,1
+energy-bench-b2,ingest,8,131656,1,11.99,11.72,11230,2
+energy-bench-b2,features,8,131656,1,12.84,12.43,10593,2
+energy-bench-b4,ingest,8,261925,1,13.03,12.75,20542,4
+energy-bench-b4,features,8,261925,1,17.53,17.16,15259,4
+energy-bench-b8,ingest,8,522535,1,15.65,15.38,33964,8
+energy-bench-b8,features,8,522535,1,23.74,23.38,22353,8
+energy-bench-b8,ingest,1,522535,1,37.8,37.56,13911,8
+energy-bench-b8,features,1,522535,1,62.91,62.58,8350,8
+energy-bench-b8,ingest,2,522535,1,26.08,25.82,20239,8
+energy-bench-b8,features,2,522535,1,41.16,40.8,12808,8
+energy-bench-b8,ingest,4,522535,1,17.73,17.49,29880,8
+energy-bench-b8,features,4,522535,1,29.59,29.25,17862,8
+energy-bench-b8,ingest,16,522535,1,15.46,15.21,34355,8
+energy-bench-b8,features,16,522535,1,22.15,21.82,23942,8

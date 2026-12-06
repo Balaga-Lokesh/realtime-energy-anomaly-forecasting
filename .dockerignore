@@ -1,0 +1,9 @@
+# Keep the 10 GB of raw data, outputs and local tooling out of the build context; data is mounted at run time.
+data/
+output/
+**/node_modules
+dashboard/frontend/dist
+**/__pycache__
+*.pdf
+.claude/
+.git/

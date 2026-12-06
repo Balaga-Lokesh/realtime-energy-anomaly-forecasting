@@ -1,0 +1,23 @@
+# Dataset (download from Kaggle, see README section 4) and runtime state
+/data/
+/checkpoints/
+
+# Python / Node build and cache files
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+venv/
+node_modules/
+dashboard/frontend/dist/
+
+# Local tooling
+.claude/
+
+# Course submission files (not part of the code)
+report/
+SUBMISSION_GUIDELINES.md
+project_breif.md
+DEMO_SCRIPT.*
+*.mp4
+*.zip

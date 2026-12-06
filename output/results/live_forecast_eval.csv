@@ -1,0 +1,4 @@
+model,mae,rmse,wape,smape,aggregate_wape
+live_gbt,0.1458,0.2673,0.3013,0.3299,0.0689
+persistence,0.1435,0.2751,0.2966,0.3226,0.0872
+seasonal_naive_day,0.226,0.4225,0.467,0.4489,0.1128

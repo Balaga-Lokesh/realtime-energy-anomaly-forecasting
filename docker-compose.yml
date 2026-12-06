@@ -1,0 +1,94 @@
+# Real-time energy pipeline: Kafka -> Spark Structured Streaming (+ MLlib) -> dashboard.
+#   docker compose up -d --build                      start Kafka, the Spark stream and the dashboard
+#   docker compose run --rm producer --start ... ...  replay smart-meter readings into Kafka
+# Dashboard: http://localhost:8080   Spark UI: http://localhost:4050
+
+name: meter-stream
+
+services:
+  kafka:
+    image: apache/kafka:4.3.1
+    environment:
+      CLUSTER_ID: 4L6g3nShT-eMCtK--X86sw
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      # Containers reach the broker as kafka:9092; tools on Windows use localhost:29092.
+      KAFKA_LISTENERS: INTERNAL://:9092,CONTROLLER://:9093,EXTERNAL://:29092
+      KAFKA_ADVERTISED_LISTENERS: INTERNAL://kafka:9092,EXTERNAL://localhost:29092
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: INTERNAL:PLAINTEXT,CONTROLLER:PLAINTEXT,EXTERNAL:PLAINTEXT
+      KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    ports:
+      - "29092:29092"
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  kafka-init:
+    image: apache/kafka:4.3.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >
+        /opt/kafka/bin/kafka-topics.sh --bootstrap-server kafka:9092 --create --if-not-exists
+        --topic energy-live --partitions 8 --replication-factor 1 --config retention.ms=604800000
+    restart: "no"
+
+  spark-stream:
+    build:
+      context: .
+      dockerfile: docker/spark.Dockerfile
+    image: meter-stream/spark:latest
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    command:
+      - python
+      - src/streaming/features_stream.py
+      - --bootstrap=kafka:9092
+      - --topic=energy-live
+      - --show-top=5
+      - --forecast-model=/root/bigdata-output/models/forecast_h1_gbt
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+      - ./output/models:/root/bigdata-output/models:ro
+      - live-output:/root/bigdata-output/live
+      - checkpoints:/root/spark-checkpoints
+    ports:
+      - "4050:4040"
+    restart: unless-stopped
+
+  producer:
+    image: meter-stream/spark:latest
+    depends_on:
+      kafka-init:
+        condition: service_completed_successfully
+    entrypoint: ["python", "src/producer/replay.py", "--bootstrap", "kafka:9092", "--topic", "energy-live"]
+    volumes:
+      - ./data/raw:/app/data/raw:ro
+    profiles: ["tools"]
+
+  dashboard:
+    build:
+      context: .
+      dockerfile: docker/dashboard.Dockerfile
+    image: meter-stream/dashboard:latest
+    volumes:
+      - live-output:/root/bigdata-output/live:ro
+      - ./output/results:/root/bigdata-output/results:ro
+    ports:
+      - "8080:8000"
+    restart: unless-stopped
+
+volumes:
+  live-output:
+  checkpoints:
